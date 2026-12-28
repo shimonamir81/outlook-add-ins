@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subject Case settings</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="subject.js"></script>
+<style>
+body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;margin:16px;color:#242424;background:#fff}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 14px;color:#555}
+label{display:block;font-weight:600;margin:16px 0 4px}
+textarea,input[type=text]{width:100%;box-sizing:border-box;padding:7px;font:inherit;border:1px solid #8a8a8a;border-radius:4px;background:#fff;color:#242424}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:8px;align-items:flex-start;margin-top:12px}.row label{margin:0;font-weight:400}
+.hint{font-size:12px;color:#616161;margin-top:4px}
+#out{background:#f5f5f5;border-radius:4px;padding:10px;margin-top:6px;min-height:20px;overflow-wrap:anywhere}
+button{margin-top:16px;padding:8px 18px;font:inherit;background:#0f6cbd;color:#fff;border:0;border-radius:4px;cursor:pointer}
+button.plain{background:#fff;color:#242424;border:1px solid #8a8a8a;margin-left:6px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #0f6cbd;outline-offset:2px}
+</style></head><body>
+<h1>Subject Case</h1>
+<p>Capitalizes the subject of new emails. Replies and forwards are never changed.</p>
+<div class="row"><input type="checkbox" id="onBody"><label for="onBody">Fix the subject when I start writing the body</label></div>
+<div class="row"><input type="checkbox" id="onSend"><label for="onSend">Fix the subject when I click Send</label></div>
+<label for="small">Keep these words lowercase</label>
+<textarea id="small" spellcheck="false"></textarea>
+<div class="hint">Separate with commas. The first and last words are always capitalized.</div>
+<label for="special">Always write these words like this</label>
+<textarea id="special" spellcheck="false"></textarea>
+<div class="hint">Used when you type them in lowercase: sap becomes SAP. Words you type with capitals stay as you typed them.</div>
+<label for="try">Try it</label>
+<input type="text" id="try" dir="auto" value="update on the sap budget for q4">
+<div id="out" dir="auto" role="status"></div>
+<button id="save">Save</button><button id="reset" class="plain">Restore defaults</button>
+<div id="status" role="status" style="margin-top:10px"></div>
+<div class="hint" id="ver" style="margin-top:14px"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function form() { return { onSend: $("onSend").checked, onBody: $("onBody").checked, small: listOf($("small").value).join(", "), special: listOf($("special").value).join(", ") }; }
+  function show(c) { $("onSend").checked = c.onSend; $("onBody").checked = c.onBody; $("small").value = c.small; $("special").value = c.special; preview(); }
+  function preview() { $("out").textContent = titleCase($("try").value, form()); }
+  Office.onReady(function () {
+    loadConfig(); show(CONFIG);
+    $("ver").textContent = "Version " + VERSION;
+    ["small", "special", "try"].forEach(function (id) { $(id).addEventListener("input", preview); });
+    $("reset").addEventListener("click", function () { show(DEFAULTS); $("status").textContent = "Defaults restored. Click Save to keep them."; });
+    $("save").addEventListener("click", function () {
+      var f = form();
+      if ((f.small + f.special).length > 6000) { $("status").textContent = "The lists are too long. Shorten them and save again."; return; }
+      CONFIG = f;
+      storeConfig(function (r) { $("status").textContent = r && r.status === Office.AsyncResultStatus.Succeeded ? "Saved. Applies to the next email you open." : "Could not save. Try again."; });
+    });
+  });
+})();
+</script></body></html>
